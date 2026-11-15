@@ -3,3 +3,16 @@ dist/
 test-results/
 *.log
 .DS_Store
+
+# Android build
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# Signing secrets: never commit. Back these up somewhere safe.
+android/keystore.properties
+android/keystore/
+*.jks
+*.keystore
+# Built packages
+release/
