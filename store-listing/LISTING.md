@@ -28,3 +28,5 @@ Free to play, with ads.
 - `icon-512.png` app icon
 - `feature-graphic.png` 1024 x 500
 - `screenshots/` six 1080 x 1920 phone screenshots
+
+**Developer contact email (Play Console):** shahnawaz@sustainablesolution360.com
