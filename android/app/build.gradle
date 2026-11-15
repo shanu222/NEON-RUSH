@@ -1,0 +1,95 @@
+plugins {
+    id 'com.android.application'
+}
+
+def loadProps = { File f ->
+    def p = new Properties()
+    if (f.exists()) f.withInputStream { p.load(it) }
+    return p
+}
+def ads = loadProps(rootProject.file('ads.properties'))
+// keystore.properties and the keystore itself are never committed.
+def keystore = loadProps(rootProject.file('keystore.properties'))
+def webDist = rootProject.file('../dist')
+def webAssets = layout.buildDirectory.dir('webassets')
+
+android {
+    namespace 'com.shanu222.neonrush'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.shanu222.neonrush'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+
+        manifestPlaceholders = [admobAppId: ads.getProperty('ADMOB_APP_ID')]
+        buildConfigField 'String', 'ADMOB_BANNER_ID', '"' + ads.getProperty('ADMOB_BANNER_ID') + '"'
+        buildConfigField 'String', 'ADMOB_INTERSTITIAL_ID', '"' + ads.getProperty('ADMOB_INTERSTITIAL_ID') + '"'
+        buildConfigField 'int', 'INTERSTITIAL_EVERY_N_RUNS', ads.getProperty('INTERSTITIAL_EVERY_N_RUNS', '3')
+        buildConfigField 'int', 'INTERSTITIAL_MIN_INTERVAL_SECONDS', ads.getProperty('INTERSTITIAL_MIN_INTERVAL_SECONDS', '90')
+    }
+
+    signingConfigs {
+        release {
+            if (keystore.getProperty('storeFile')) {
+                storeFile rootProject.file(keystore.getProperty('storeFile'))
+                storePassword keystore.getProperty('storePassword')
+                keyAlias keystore.getProperty('keyAlias')
+                keyPassword keystore.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystore.getProperty('storeFile')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDirs += webAssets
+    }
+
+    bundle {
+        language { enableSplit = false }
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}
+
+// The game itself is the Vite production build (npm run build -> ../dist),
+// copied into the app as assets/www.
+def copyWeb = tasks.register('copyWebAssets', Sync) {
+    doFirst {
+        if (!new File(webDist, 'index.html').exists()) {
+            throw new GradleException("Web build not found at ${webDist}. Run 'npm run build' in the project root first.")
+        }
+    }
+    from webDist
+    into webAssets.map { it.dir('www') }
+}
+tasks.named('preBuild') { dependsOn copyWeb }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.google.android.gms:play-services-ads:24.9.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}

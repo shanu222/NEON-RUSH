@@ -2,6 +2,7 @@ import { AudioEngine } from '../audio/audio';
 import { Loop } from '../core/loop';
 import { randomSeed } from '../core/rng';
 import { Input } from '../input/input';
+import { haptic, notifyState, registerBackHandler } from '../platform/native';
 import { Renderer } from '../render/renderer';
 import { SaveStore, type Settings } from '../storage/save';
 import { UI } from '../ui/ui';
@@ -152,6 +153,7 @@ export class Game {
     this.ui.setFullscreenAvailable(Boolean(fsEnabled));
     document.addEventListener('fullscreenchange', () => this.ui.setFullscreenActive(document.fullscreenElement !== null));
 
+    registerBackHandler(() => this.onBack());
     if (this.opts.debug) this.exposeDebug();
     this.loop.start();
     this.goMenu();
@@ -162,6 +164,7 @@ export class Game {
   private setState(state: GameState): void {
     this.state = state;
     this.ui.setState(state);
+    notifyState(state);
     this.input.reset();
     this.renderedPaused = false;
   }
@@ -275,6 +278,30 @@ export class Game {
     }
     if (this.state === 'playing' || this.state === 'ready') this.pause();
     else if (this.state === 'paused') this.resume();
+  }
+
+  /** System Back button in the app shell. Returns false to let the app close. */
+  private onBack(): boolean {
+    if (this.ui.panel) {
+      this.ui.closePanel();
+      return true;
+    }
+    switch (this.state) {
+      case 'playing':
+      case 'ready':
+        this.pause();
+        return true;
+      case 'paused':
+        this.resume();
+        return true;
+      case 'gameover':
+        if (this.overShown) this.goMenu();
+        return true;
+      case 'loading':
+        return true;
+      default:
+        return false;
+    }
   }
 
   private onPrimary(): boolean {
@@ -400,6 +427,7 @@ export class Game {
           case 'edge':
             this.audio.play('edge');
             r.shake(3);
+            haptic(12);
             break;
           default:
             break;
@@ -416,6 +444,7 @@ export class Game {
       },
       onCrash: () => {
         this.audio.play('crash');
+        haptic(70);
         r.shake(16);
         r.impact();
         const pos = r.playerScreen(this.world);
