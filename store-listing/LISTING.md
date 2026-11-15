@@ -22,7 +22,7 @@ Free to play, with ads.
 
 **Content rating:** answer the questionnaire honestly; no violence, no user-generated content.
 **Ads:** declare "Contains ads" in Play Console. Data safety: the Google Mobile Ads SDK collects device identifiers (advertising ID) and approximate usage for ads and analytics. A consent form (Google UMP) is shown where required.
-**Privacy policy URL:** required by Play because the app contains ads. Host a page and paste its URL.
+**Privacy policy URL:** `https://<your-vercel-domain>/privacy` (source: `public/privacy.html`, deployed with the web app).
 
 ## Graphics
 - `icon-512.png` app icon
