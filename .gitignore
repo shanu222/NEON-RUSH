@@ -16,3 +16,8 @@ android/keystore/
 *.keystore
 # Built packages
 release/
+
+# Local environment files (may contain secrets) — never commit
+.env
+.env.local
+.env.*.local
